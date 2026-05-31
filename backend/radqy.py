@@ -528,14 +528,13 @@ def main():
     df_kept = keep_middle_percent(df, args.middle_percent)
     if args.num_samples > 1:
         group_cols = ["TopFolder", "SubFolder", "PatientID"]
-        sampled = []
-        for _, g in df_kept.groupby(group_cols, dropna=False):
-            g_sorted = g.sort_values(
-                by=["StudyInstanceUID", "SeriesInstanceUID", "InstanceNumber", "Path"],
-                kind="mergesort"
-            )
-            sampled.append(g_sorted.iloc[::args.num_samples])
-        df_kept = pd.concat(sampled, ignore_index=True) if sampled else df_kept
+        df_kept = (
+            df_kept
+            .sort_values(by=["StudyInstanceUID", "SeriesInstanceUID", "InstanceNumber", "Path"], kind="mergesort")
+            .groupby(group_cols, group_keys=False)
+            .apply(lambda g: g.iloc[::args.num_samples].copy())
+            .reset_index(drop=True)
+        )
 
 
 
